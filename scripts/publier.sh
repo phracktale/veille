@@ -5,12 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HOTE="${HOTE:-heimdall}"
-WEBROOT="${WEBROOT:-/var/www/phracktale/veille/ia}"
-STAGING="/tmp/veille-ia-staging"
+WEBROOT="${WEBROOT:-/var/www/phracktale/veille}"
+STAGING="/tmp/veille-staging"
 
 yarn install --frozen-lockfile
 yarn build
 ssh "$HOTE" "rm -rf $STAGING && mkdir -p $STAGING"
 scp -O -r dist/. "$HOTE:$STAGING/"
 ssh "$HOTE" "sudo mkdir -p $WEBROOT && sudo cp -a $STAGING/. $WEBROOT/ && rm -rf $STAGING"
-echo "En ligne : https://phracktale.com/veille/ia/"
+echo "En ligne : https://phracktale.com/veille/"

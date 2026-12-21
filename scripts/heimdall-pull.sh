@@ -7,10 +7,10 @@
 # « checkout -f » ajoute, met à jour et SUPPRIME les fichiers : le site reflète exactement la branche.
 set -euo pipefail
 
-DEPOT="${DEPOT:-https://github.com/phracktale/veille-ia.git}"
+DEPOT="${DEPOT:-https://github.com/phracktale/veille.git}"
 BRANCHE="${BRANCHE:-deploy}"
-WEBROOT="${WEBROOT:-/var/www/phracktale/veille/ia}"
-GITDIR="${GITDIR:-/var/lib/veille-ia/deploy.git}"
+WEBROOT="${WEBROOT:-/var/www/phracktale/veille}"
+GITDIR="${GITDIR:-/var/lib/veille/deploy.git}"
 
 mkdir -p "$WEBROOT" "$(dirname "$GITDIR")"
 if [ ! -d "$GITDIR" ]; then
@@ -25,4 +25,4 @@ if [ "$avant" = "$apres" ] && [ -f "$WEBROOT/index.html" ]; then
   exit 0   # rien de nouveau
 fi
 git --git-dir="$GITDIR" --work-tree="$WEBROOT" checkout -q -f "$BRANCHE"
-echo "$(date -Is) veille-ia publié : ${apres:0:8}"
+echo "$(date -Is) veille publiée : ${apres:0:8}"

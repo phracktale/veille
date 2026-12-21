@@ -1,12 +1,18 @@
 import { statSync } from 'node:fs';
 import type { APIRoute } from 'astro';
-import { lireEpisodes, nomsFichiers, URL_RUBRIQUE } from '../lib/veille';
+import { lireSujets, nomsFichiers } from '../../lib/veille';
+import type { Sujet } from '../../lib/veille';
+
+export function getStaticPaths() {
+  return lireSujets().map((sujet) => ({ params: { sujet: sujet.slug }, props: { sujet } }));
+}
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export const GET: APIRoute = () => {
-  const items = lireEpisodes().map((ep) => {
-    const url = `${URL_RUBRIQUE}${ep.date}/`;
+export const GET: APIRoute = ({ props }) => {
+  const sujet = props.sujet as Sujet;
+  const items = sujet.episodes.map((ep) => {
+    const url = `${sujet.url}${ep.date}/`;
     const audio = ep.fichiers.audio
       ? `<enclosure url="${url}${nomsFichiers(ep).audio}" length="${statSync(ep.fichiers.audio).size}" type="audio/mpeg"/>`
       : '';
@@ -16,8 +22,8 @@ export const GET: APIRoute = () => {
   });
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
-<title>Veille IA — phracktale.com</title><link>${URL_RUBRIQUE}</link>
-<description>Veille hebdomadaire sur l'intelligence artificielle, chaque lundi.</description>
+<title>${esc(sujet.titre)} — phracktale.com</title><link>${sujet.url}</link>
+<description>${esc(sujet.description)}</description>
 <language>fr-fr</language>
 ${items.join('\n')}
 </channel></rss>
