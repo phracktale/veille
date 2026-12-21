@@ -1,4 +1,5 @@
-// Lecture des fichiers Markdown de veille/<date>/ : épisode, thèmes, items, script.
+// Lecture des fichiers Markdown de veille/<sujet>/<date>/ : sujet, épisode, thèmes, items, script.
+// Un sujet = un dossier de veille/ qui contient un sujet.md. Ajouter un dossier suffit à ajouter un sujet.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -7,13 +8,14 @@ import { marked } from 'marked';
 const DOSSIER_VEILLE = join(process.cwd(), 'veille');
 
 export const HOTE = 'Thierry Cazalet';
-export const URL_RUBRIQUE = 'https://phracktale.com/veille/ia/';
+export const URL_SITE = 'https://phracktale.com/veille/';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 export const CONFIANCE: Record<string, { libelle: string; classe: string }> = {
   'primaire': { libelle: 'Source primaire', classe: 'ok' },
   'secondaire': { libelle: 'Source secondaire', classe: 'mid' },
+  'prépublication': { libelle: 'Prépublication, non relue', classe: 'warn' },
   'à vérifier': { libelle: 'À vérifier', classe: 'warn' },
 };
 export const TYPES: Record<string, string> = {
@@ -24,20 +26,31 @@ export const TYPES: Record<string, string> = {
 
 export interface Item {
   titre: string;
-  type: string;
+  type?: string;
   confiance: string;
   sources: { nom: string; url: string }[];
   resume: string;
 }
 export interface Theme { slug: string; titre: string; intro: string; items: Item[] }
 export interface Replique { genre: 'host' | 'guest' | 'note'; texte: string }
+export interface Sujet {
+  slug: string;
+  titre: string;
+  description: string;
+  avertissement?: string;
+  presentation: string;
+  url: string;
+  episodes: Episode[];
+}
 export interface Episode {
+  sujet: string;
+  sujetTitre: string;
   numero: number;
   date: string;
   titre: string;
-  invite: string;
-  invite_type: string;
-  invite_detail: string;
+  invite?: string;
+  invite_type?: string;
+  invite_detail?: string;
   resume: string;
   themes: Theme[];
   script: Replique[];
@@ -79,7 +92,7 @@ function lireTheme(chemin: string, nomFichier: string): Theme {
       .map((m) => ({ nom: m[1], url: m[2] }));
     return {
       titre: titre.trim(),
-      type: champs.type ?? 'mixte',
+      type: champs.type,
       confiance: champs.confiance ?? 'secondaire',
       sources,
       resume: md(resume.join('\n').trim()),
@@ -109,24 +122,26 @@ function trouverImage(dossiers: string[], nom: string): string | undefined {
     }
 }
 
-export function lireEpisodes(): Episode[] {
-  const episodes = readdirSync(DOSSIER_VEILLE, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && existsSync(join(DOSSIER_VEILLE, d.name, 'episode.md')))
+function lireEpisodes(dossierSujet: string, sujet: string, sujetTitre: string): Episode[] {
+  const statique = join(process.cwd(), 'static');
+  const episodes = readdirSync(dossierSujet, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(dossierSujet, d.name, 'episode.md')))
     .map((d): Episode => {
-      const dossier = join(DOSSIER_VEILLE, d.name);
+      const dossier = join(dossierSujet, d.name);
       const { meta } = separerEntete(readFileSync(join(dossier, 'episode.md'), 'utf-8'));
       const themes = readdirSync(dossier)
         .filter((f) => /^\d{2}-.+\.md$/.test(f))
         .sort()
         .map((f) => lireTheme(join(dossier, f), f));
       const script = join(dossier, 'script.md');
-      const statique = join(process.cwd(), 'static');
       const mp3 = join(dossier, 'episode.mp3');
       return {
+        sujet,
+        sujetTitre,
         numero: Number(meta.numero),
         date: meta.date,
         titre: meta.titre,
-        invite: meta.invite,
+        invite: meta.invite || undefined,
         invite_type: meta.invite_type,
         invite_detail: meta.invite_detail,
         resume: meta.resume,
@@ -143,6 +158,29 @@ export function lireEpisodes(): Episode[] {
   return episodes.sort((a, b) => b.date.localeCompare(a.date));
 }
 
+/** Tous les sujets (dossiers de veille/ contenant un sujet.md), triés par leur champ « ordre ». */
+export function lireSujets(): Sujet[] {
+  return readdirSync(DOSSIER_VEILLE, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(DOSSIER_VEILLE, d.name, 'sujet.md')))
+    .map((d) => {
+      const dossier = join(DOSSIER_VEILLE, d.name);
+      const { meta, corps } = separerEntete(readFileSync(join(dossier, 'sujet.md'), 'utf-8'));
+      const titre = meta.titre ?? d.name;
+      return {
+        slug: d.name,
+        ordre: Number(meta.ordre ?? 99),
+        titre,
+        description: meta.description ?? '',
+        avertissement: meta.avertissement || undefined,
+        presentation: md(corps.trim()),
+        url: `${URL_SITE}${d.name}/`,
+        episodes: lireEpisodes(dossier, d.name, titre),
+      };
+    })
+    .sort((a, b) => a.ordre - b.ordre)
+    .map(({ ordre, ...sujet }) => sujet);
+}
+
 // ---------- illustrations générées (SVG) quand aucune image n'est fournie ----------
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -155,13 +193,13 @@ export function svgCouverture(ep: Episode): string {
     return `<rect x="${60 + i * 23}" y="${330 - Math.floor(h / 2)}" width="12" height="${h}" rx="4" fill="url(#v)" opacity="${opacite}"/>`;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="t">
-<title id="t">Illustration de l'épisode ${ep.numero} de la veille IA : ondes sonores sur fond sombre</title>
+<title id="t">Illustration du numéro ${ep.numero} de la ${esc(ep.sujetTitre)} : ondes sonores sur fond sombre</title>
 <defs><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00ff9c"/><stop offset="1" stop-color="#39c5bb"/></linearGradient>
 <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1e2a3a" stroke-width="1"/></pattern></defs>
 <rect width="1200" height="630" fill="#0a0e14"/><rect width="1200" height="630" fill="url(#g)"/>
 ${barres}
-<text x="60" y="110" font-family="JetBrains Mono, monospace" font-size="30" fill="#00ff9c">$ veille --ia</text>
-<text x="60" y="530" font-family="Space Grotesk, sans-serif" font-size="84" font-weight="700" fill="#e6edf5">Veille IA n° ${ep.numero}</text>
+<text x="60" y="110" font-family="JetBrains Mono, monospace" font-size="30" fill="#00ff9c">$ veille --${esc(ep.sujet)}</text>
+<text x="60" y="530" font-family="Space Grotesk, sans-serif" font-size="84" font-weight="700" fill="#e6edf5">${esc(ep.sujetTitre)} n° ${ep.numero}</text>
 <text x="60" y="590" font-family="JetBrains Mono, monospace" font-size="34" fill="#39c5bb">${esc(dateLongue(ep.date))}</text>
 </svg>`;
 }
@@ -187,7 +225,7 @@ export function nomsFichiers(ep: Episode) {
   const nom = (chemin: string | undefined, defaut: string) => (chemin ? chemin.split('/').pop()! : defaut);
   return {
     cover: nom(ep.fichiers.cover, 'cover.svg'),
-    guest: nom(ep.fichiers.guest, 'guest.svg'),
+    guest: ep.invite ? nom(ep.fichiers.guest, 'guest.svg') : undefined,
     host: nom(ep.fichiers.host, 'host.svg'),
     audio: ep.fichiers.audio ? 'episode.mp3' : undefined,
   };

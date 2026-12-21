@@ -1,4 +1,4 @@
-/* Veille IA — même identité visuelle que phracktale.com (labo, vibes geek) */
+/* Veilles — même identité visuelle que phracktale.com (labo, vibes geek) */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
@@ -100,6 +100,8 @@ button[aria-pressed="true"] { background: var(--green); color: #00150d; }
 .carte h3 a { text-decoration: none; color: var(--text-strong); }
 .carte h3 a:hover { color: var(--green); }
 @media (max-width: 700px) { .carte { grid-template-columns: 1fr; } }
-.themes-liste { padding-left: 22px; }
+.presentation ul, .presentation ol { padding-left: 22px; }
+.presentation p { max-width: 70ch; margin: 0 0 12px; }
+.avertissement { border-left: 4px solid var(--yellow); padding: 8px 14px; margin: 14px 0; color: var(--text-strong); max-width: 70ch; }
 
 .site-footer { border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 0; color: var(--text-dim); font-size: .9rem; }

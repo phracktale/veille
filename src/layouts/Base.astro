@@ -1,14 +1,15 @@
 ---
 import '../styles/veille.css';
+import type { Sujet } from '../lib/veille';
 interface Props {
   titre: string;
   description: string;
   canonique: string;
   image?: string;
   jsonld?: object;
-  courant?: boolean;
+  sujet?: Sujet;
 }
-const { titre, description, canonique, image, jsonld } = Astro.props;
+const { titre, description, canonique, image, jsonld, sujet } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 <!doctype html>
@@ -25,7 +26,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonique} />
   {image && <meta property="og:image" content={image} />}
-  <link rel="alternate" type="application/rss+xml" title="Veille IA — phracktale.com" href={`${base}feed.xml`} />
+  {sujet && <link rel="alternate" type="application/rss+xml" title={`${sujet.titre} — phracktale.com`} href={`${base}${sujet.slug}/feed.xml`} />}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -38,7 +39,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       <a class="brand" href="/"><span aria-hidden="true">$</span> phracktale.com</a>
       <nav aria-label="Navigation principale">
         <a href="/">Accueil</a>
-        <a href={base} aria-current="page">Veille IA</a>
+        <a href={base} aria-current="page">Veilles</a>
         <a href="/wiki/">Wiki</a>
       </nav>
     </div>
@@ -48,8 +49,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   </main>
   <footer class="site-footer">
     <div class="container">
-      <p>Veille hebdomadaire réalisée avec l'aide d'une IA, relue et publiée chaque lundi. Les niveaux de confiance indiquent la qualité de la source, pas la véracité de l'information. Les invités IA sont des personnages : leurs répliques sont fictives et les voix de synthèse.</p>
-      <p><a href={`${base}feed.xml`}>Flux RSS</a> · <a href="/">phracktale.com</a></p>
+      <p>Veilles hebdomadaires réalisées avec l'aide d'une IA, relues et publiées chaque lundi. Les niveaux de confiance indiquent la qualité de la source, pas la véracité de l'information. Les invités IA des podcasts sont des personnages : leurs répliques sont fictives et les voix de synthèse.</p>
+      <p>{sujet && <><a href={`${base}${sujet.slug}/feed.xml`}>Flux RSS</a> · </>}<a href={base}>Toutes les veilles</a> · <a href="/">phracktale.com</a></p>
     </div>
   </footer>
   <script>

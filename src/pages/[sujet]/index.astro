@@ -1,0 +1,57 @@
+---
+// Page d'un sujet (/veille/<sujet>/) : présentation (corps de sujet.md) et liste des numéros.
+import Base from '../../layouts/Base.astro';
+import { lireSujets, nomsFichiers, dateLongue } from '../../lib/veille';
+import type { Sujet } from '../../lib/veille';
+
+export function getStaticPaths() {
+  return lireSujets().map((sujet) => ({ params: { sujet: sujet.slug }, props: { sujet } }));
+}
+const { sujet } = Astro.props as { sujet: Sujet };
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const dossier = `${base}${sujet.slug}/`;
+const dernier = sujet.episodes[0];
+---
+<Base
+  titre={`${sujet.titre} — chaque lundi | phracktale.com`}
+  description={sujet.description}
+  canonique={sujet.url}
+  image={dernier && `${sujet.url}${dernier.date}/${nomsFichiers(dernier).cover}`}
+  sujet={sujet}
+>
+  <div class="container">
+    <nav aria-label="Fil d'Ariane" class="crumbs"><a href={base}>Veilles</a> › {sujet.titre}</nav>
+    <header class="hero-veille">
+      <p class="eyebrow">~/veille/{sujet.slug}</p>
+      <h1>{sujet.titre}</h1>
+      <p class="lead">{sujet.description}</p>
+      {sujet.avertissement && <p class="avertissement">{sujet.avertissement}</p>}
+      <p><a class="cta" href={`${dossier}feed.xml`}>S'abonner au flux RSS</a></p>
+    </header>
+
+    <section aria-labelledby="h-eps">
+      <h2 id="h-eps"><span class="tag">~/numéros</span> Derniers numéros</h2>
+      {sujet.episodes.length === 0 && <p class="muted">Le premier numéro sera publié lundi prochain.</p>}
+      <ul class="cartes">
+        {sujet.episodes.map((ep) => (
+          <li class="carte">
+            <a href={`${dossier}${ep.date}/`} tabindex="-1" aria-hidden="true"><img src={`${dossier}${ep.date}/${nomsFichiers(ep).cover}`} width="600" height="315" loading="lazy" alt="" /></a>
+            <div>
+              <p class="eyebrow">N° {ep.numero} · <time datetime={ep.date}>{dateLongue(ep.date)}</time></p>
+              <h3><a href={`${dossier}${ep.date}/`}>{ep.titre}</a></h3>
+              <p>{ep.resume}</p>
+              {ep.invite && <p class="muted small">Avec {ep.invite} ({ep.invite_type})</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    {sujet.presentation && (
+      <section aria-labelledby="h-th" class="presentation">
+        <h2 id="h-th"><span class="tag">~/méthode</span> Ce qui est suivi</h2>
+        <Fragment set:html={sujet.presentation} />
+      </section>
+    )}
+  </div>
+</Base>

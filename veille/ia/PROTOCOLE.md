@@ -2,7 +2,7 @@
 
 Treize thèmes, environ 5 items chacun (moins si la semaine est calme : dire alors qu'il n'y a rien de nouveau plutôt que remplir).
 
-Objectif : produire un épisode daté dans `veille/AAAA-MM-JJ/`, le construire, le publier sur la branche de travail.
+Objectif : produire un épisode daté dans `veille/ia/AAAA-MM-JJ/`, le construire, le pousser, puis envoyer le courriel (voir `README.md`, « Le rituel du lundi »).
 
 ## 1. Recherche (une recherche étendue par thème)
 
@@ -69,4 +69,4 @@ yarn install        # une fois
 yarn build          # génère dist/ (Astro)
 ```
 
-Valider : le build doit passer sans erreur et `dist/<date>/index.html` doit exister ; vérifier que chaque item a une source. Puis commiter `veille/<date>/` seulement (`dist/` n'est pas versionné) et pousser sur la branche de travail. La mise en ligne est décrite dans le README (« Publication »).
+Valider : le build doit passer sans erreur et `dist/ia/<date>/index.html` doit exister ; vérifier que chaque item a une source. Puis commiter `veille/ia/<date>/` seulement (`dist/` n'est pas versionné) et pousser. La mise en ligne et le courriel sont décrits dans le README (« Le rituel du lundi »).

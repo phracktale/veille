@@ -1,18 +1,20 @@
 ---
-import Base from '../../layouts/Base.astro';
-import { lireEpisodes, nomsFichiers, dateLongue, HOTE, URL_RUBRIQUE, CONFIANCE, TYPES } from '../../lib/veille';
-import type { Episode } from '../../lib/veille';
+import Base from '../../../layouts/Base.astro';
+import { lireSujets, nomsFichiers, dateLongue, HOTE, CONFIANCE, TYPES } from '../../../lib/veille';
+import type { Episode, Sujet } from '../../../lib/veille';
 
 export function getStaticPaths() {
-  return lireEpisodes().map((ep) => ({ params: { date: ep.date }, props: { ep } }));
+  return lireSujets().flatMap((sujet) =>
+    sujet.episodes.map((ep) => ({ params: { sujet: sujet.slug, date: ep.date }, props: { sujet, ep } })));
 }
-const { ep } = Astro.props as { ep: Episode };
+const { sujet, ep } = Astro.props as { sujet: Sujet; ep: Episode };
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const noms = nomsFichiers(ep);
-const url = `${URL_RUBRIQUE}${ep.date}/`;
+const url = `${sujet.url}${ep.date}/`;
+const podcast = Boolean(ep.invite);
 const nbItems = ep.themes.reduce((n, t) => n + t.items.length, 0);
 
-const jsonld = {
+const jsonld = podcast ? {
   '@context': 'https://schema.org',
   '@type': 'PodcastEpisode',
   name: ep.titre,
@@ -22,28 +24,41 @@ const jsonld = {
   inLanguage: 'fr',
   url,
   image: url + noms.cover,
-  partOfSeries: { '@type': 'PodcastSeries', name: 'Veille IA', url: URL_RUBRIQUE },
+  partOfSeries: { '@type': 'PodcastSeries', name: sujet.titre, url: sujet.url },
   actor: [{ '@type': 'Person', name: HOTE }],
   ...(noms.audio && { associatedMedia: { '@type': 'MediaObject', contentUrl: url + noms.audio } }),
+} : {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: ep.titre,
+  description: ep.resume,
+  datePublished: ep.date,
+  inLanguage: 'fr',
+  url,
+  image: url + noms.cover,
+  author: { '@type': 'Person', name: HOTE },
+  isPartOf: { '@type': 'Periodical', name: sujet.titre, url: sujet.url },
 };
 ---
 <Base
-  titre={`Veille IA n° ${ep.numero} — ${ep.titre} | phracktale.com`}
+  titre={`${sujet.titre} n° ${ep.numero} — ${ep.titre} | phracktale.com`}
   description={ep.resume}
   canonique={url}
   image={url + noms.cover}
   jsonld={jsonld}
+  sujet={sujet}
 >
   <article class="container episode">
-    <nav aria-label="Fil d'Ariane" class="crumbs"><a href={base}>Veille IA</a> › Épisode {ep.numero}</nav>
+    <nav aria-label="Fil d'Ariane" class="crumbs"><a href={base}>Veilles</a> › <a href={`${base}${sujet.slug}/`}>{sujet.titre}</a> › N° {ep.numero}</nav>
     <header class="ep-head">
-      <img class="cover" src={noms.cover} width="1200" height="630" alt={`Illustration de l'épisode : ondes sonores sur fond sombre, « Veille IA n° ${ep.numero} », ${dateLongue(ep.date)}`} />
-      <p class="eyebrow">Épisode {ep.numero} · <time datetime={ep.date}>{dateLongue(ep.date)}</time> · {nbItems} infos, {ep.themes.length} thèmes</p>
+      <img class="cover" src={noms.cover} width="1200" height="630" alt={`Illustration : ondes sonores sur fond sombre, « ${sujet.titre} n° ${ep.numero} », ${dateLongue(ep.date)}`} />
+      <p class="eyebrow">N° {ep.numero} · <time datetime={ep.date}>{dateLongue(ep.date)}</time> · {nbItems} infos, {ep.themes.length} thèmes</p>
       <h1>{ep.titre}</h1>
       <p class="lead">{ep.resume}</p>
+      {sujet.avertissement && <p class="avertissement">{sujet.avertissement}</p>}
     </header>
 
-    <section class="plateau" aria-labelledby="h-plateau">
+    {podcast && <section class="plateau" aria-labelledby="h-plateau">
       <h2 id="h-plateau"><span class="tag">~/podcast</span> Au micro</h2>
       <ul class="invites">
         <li>
@@ -70,13 +85,13 @@ const jsonld = {
         </div>
         <p class="muted small" role="status" aria-live="polite" data-statut></p>
       </div>
-    </section>
+    </section>}
 
     <nav class="sommaire" aria-labelledby="h-sommaire">
       <h2 id="h-sommaire">Sommaire</h2>
       <ol>
         {ep.themes.map((t) => <li><a href={`#${t.slug}`}>{t.titre}</a></li>)}
-        <li><a href="#transcription">Transcription</a></li>
+        {ep.script.length > 0 && <li><a href="#transcription">Transcription</a></li>}
       </ol>
     </nav>
 
@@ -90,7 +105,7 @@ const jsonld = {
             <article class="item">
               <h4>{item.titre}</h4>
               <ul class="badges">
-                <li class="badge type">{TYPES[item.type] ?? item.type}</li>
+                {item.type && <li class="badge type">{TYPES[item.type] ?? item.type}</li>}
                 <li class={`badge ${conf.classe}`}>{conf.libelle}</li>
               </ul>
               <Fragment set:html={item.resume} />
@@ -106,7 +121,7 @@ const jsonld = {
       </section>
     ))}
 
-    <section class="theme" id="transcription" aria-labelledby="h-transcription">
+    {ep.script.length > 0 && <section class="theme" id="transcription" aria-labelledby="h-transcription">
       <h3 id="h-transcription"><span class="tag">~/script</span> Transcription</h3>
       <p class="muted small">Dialogue écrit à partir de la veille ci-dessus. Les répliques de l'invité sont fictives.</p>
       <div class="script">
@@ -116,6 +131,6 @@ const jsonld = {
             : <p class={`line ${r.genre}`} data-speaker={r.genre}><span class="who">{r.genre === 'host' ? HOTE.split(' ')[0] : ep.invite}</span>{' '}<span class="say">{r.texte}</span></p>
         )}
       </div>
-    </section>
+    </section>}
   </article>
 </Base>
