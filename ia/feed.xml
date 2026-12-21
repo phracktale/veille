@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>Veille IA — phracktale.com</title><link>https://phracktale.com/veille/ia/</link>
+<description>Chaque lundi, un épisode de podcast : Thierry Cazalet reçoit un modèle d'IA ou un acteur de l'actualité pour passer en revue la semaine. Chaque information renvoie à sa source, avec un niveau de confiance.</description>
+<language>fr-fr</language>
+<item><title>#2 — Mise à jour Google terminée, serveurs MCP piégés par leurs journaux et droit d'auteur devant les juges</title><link>https://phracktale.com/veille/ia/2026-12-21/</link>
+<guid isPermaLink="true">https://phracktale.com/veille/ia/2026-12-21/</guid><pubDate>Mon, 21 Dec 2026 06:00:00 GMT</pubDate>
+<description>Google clôt sa core update de décembre et en préannonce une autre pour janvier, un serveur MCP d'Okta se laisse piéger par ses propres journaux, l'AI Act impose de marquer les voix de synthèse, et les tribunaux avancent sur le droit d'auteur. Avec, pour une fois, des sources primaires vérifiées.</description></item>
+<item><title>#1 — Qwen4 en local, Ergo d'Amazon et la guerre des clics à l'ère de l'IA</title><link>https://phracktale.com/veille/ia/2026-12-07/</link>
+<guid isPermaLink="true">https://phracktale.com/veille/ia/2026-12-07/</guid><pubDate>Mon, 07 Dec 2026 06:00:00 GMT</pubDate>
+<description>Un modèle de 35 milliards de paramètres qui tourne sur une machine de bureau, un géant du cloud qui ouvre les poids d'un modèle à 1 100 milliards, Google qui montre enfin les clics venant de l'IA, YouTube qui ferme le robinet de la musique 100 % générée, et le calendrier de l'AI Act qui bouge.</description></item>
+</channel></rss>
