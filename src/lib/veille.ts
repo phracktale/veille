@@ -75,7 +75,7 @@ function lireTheme(chemin: string, nomFichier: string): Theme {
       if (m) champs[m[1].toLowerCase()] = m[2];
       else resume.push(ligne);
     }
-    const sources = [...(champs.source ?? '').matchAll(/\[(.+?)\]\((https?:\/\/[^)]+)\)/g)]
+    const sources = [...(champs.source ?? '').matchAll(/\[(.+?)\]\((https?:\/\/(?:[^()\s]|\([^()]*\))+)\)/g)]
       .map((m) => ({ nom: m[1], url: m[2] }));
     return {
       titre: titre.trim(),

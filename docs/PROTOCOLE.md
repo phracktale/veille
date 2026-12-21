@@ -24,6 +24,19 @@ Objectif : produire un épisode daté dans `veille/AAAA-MM-JJ/`, le construire, 
 
 Période : les 7 derniers jours. Repartir de la liste « À creuser » de l'épisode précédent.
 
+## 1 bis. Vérifier à la source (retour d'expérience du 21 décembre)
+
+La recherche web renvoie surtout des blogs et des agrégateurs. Avant d'écrire « primaire », ouvrir la source :
+
+- **Santé** : interroger **Europe PMC** (REST, sans clé), comme la tâche « Veille COVID long » :
+  `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=(%22long%20COVID%22%20OR%20%22post-COVID%22)%20AND%20(%22machine%20learning%22%20OR%20%22artificial%20intelligence%22)%20AND%20(FIRST_PDATE:%5BDEBUT%20TO%20FIN%5D)%20AND%20SRC:MED&format=json&resultType=lite&sort=P_PDATE_D%20desc`
+  puis lire le résumé (`resultType=core`) avant de citer. Ajouter HAS, Santé publique France, Inserm, ANRS MIE.
+- **SEO** : le tableau d'état de Google, `https://status.search.google.com/summary`, fait foi pour les dates des mises à jour.
+- **AI Act** : la page de la Commission, `digital-strategy.ec.europa.eu` (code de pratique sur la transparence).
+- **Suites** : reprendre les items « à vérifier » de l'épisode précédent et dire ce qui a changé (corriger franchement une erreur).
+- **Liens** : avant de publier, tester tous les liens (`grep -o 'https\?://[^) ]*'` puis `curl -s -o /dev/null -w "%{http_code}"`). Les 403 sont souvent un blocage anti-robot ; un 404 est un lien à retirer. Les liens avec parenthèses sont gérés par le lecteur Markdown.
+- Un hôte injoignable depuis l'environnement (cas d'anrs.fr) se signale dans l'item.
+
 ## 2. Règles de rédaction
 
 - **Chaque item** : titre `###`, trois lignes de métadonnées, un résumé de 2 à 4 phrases.
